@@ -3,6 +3,7 @@ import { createHmac } from 'node:crypto'
 import { test } from 'node:test'
 
 import { signToken } from './account'
+import { fetchPaddlePricePreview } from '../components/PaddleBuyButton'
 import { resolvePaddlePrice } from './paddle'
 import { paddleAccounts, pickPaddleAccount, sandboxBuyer } from './paddle-account'
 
@@ -89,4 +90,37 @@ test('resolvePaddlePrice computes base price and active checkout discount', () =
     ]),
     { price: 99, currency: 'USD' },
   )
+})
+
+
+test('fetchPaddlePricePreview returns localized total and originalTotal when discounted', async () => {
+  const calls: Array<{ items: Array<{ priceId: string; quantity: number }>; discountId?: string }> = []
+  const mockPaddle = {
+    PricePreview: async (opts: { items: Array<{ priceId: string; quantity: number }>; discountId?: string }) => {
+      calls.push(opts)
+      return {
+        data: {
+          details: {
+            lineItems: [
+              {
+                formattedTotals: {
+                  total: opts.discountId ? '€79.20' : '€99.00',
+                },
+              },
+            ],
+          },
+        },
+      }
+    },
+  }
+
+  const noDiscount = await fetchPaddlePricePreview(mockPaddle, 'pri_123')
+  assert.deepEqual(noDiscount, { total: '€99.00' })
+  assert.equal(calls.length, 1)
+
+  const withDiscount = await fetchPaddlePricePreview(mockPaddle, 'pri_123', 'dsc_123')
+  assert.deepEqual(withDiscount, { total: '€79.20', originalTotal: '€99.00' })
+  assert.equal(calls.length, 3)
+  assert.equal(calls[1]?.discountId, 'dsc_123')
+  assert.equal(calls[2]?.discountId, undefined)
 })

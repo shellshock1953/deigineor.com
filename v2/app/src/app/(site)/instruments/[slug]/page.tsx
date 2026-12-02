@@ -3,7 +3,7 @@ import { RichText } from '@payloadcms/richtext-lexical/react'
 import { notFound } from 'next/navigation'
 
 import OwnedDownload from '../../../../components/OwnedDownload'
-import PaddleBuyButton from '../../../../components/PaddleBuyButton'
+import PaddleBuyButton, { LocalizedPrice } from '../../../../components/PaddleBuyButton'
 import { CoverImage, coverUrl } from '../../../../components/cards'
 import { sessionEmail } from '../../../../lib/account-server'
 import { STORE_URL } from '../../../../lib/email'
@@ -90,6 +90,7 @@ export default async function InstrumentPage({
           priceId={l.paddlePriceId!}
           sandboxPriceId={l.paddleSandboxPriceId}
           discountId={livePrice?.discountId}
+          discountPercent={livePrice?.discountPercent}
           slug={l.slug}
           label={`Buy — ${priceLabel(displayPrice ?? 0, displayCurrency)}${livePrice?.discountPercent != null ? ` (−${livePrice.discountPercent}%)` : ''}`}
         />
@@ -130,14 +131,22 @@ export default async function InstrumentPage({
                 ) : isPaid ? (
                   <>
                     Paid ·{' '}
-                    {livePrice?.originalPrice != null && (
-                      <>
-                        <s style={{ opacity: 0.65 }}>
-                          {priceLabel(livePrice.originalPrice, displayCurrency)}
-                        </s>{' '}
-                      </>
-                    )}
-                    {priceLabel(displayPrice ?? 0, displayCurrency)}
+                    <LocalizedPrice
+                      priceId={l.paddlePriceId ?? ''}
+                      sandboxPriceId={l.paddleSandboxPriceId}
+                      discountId={livePrice?.discountId}
+                      enabled={Boolean(paddleBuy && store)}
+                      strikeStyle={{ opacity: 0.65 }}
+                    >
+                      {livePrice?.originalPrice != null && (
+                        <>
+                          <s style={{ opacity: 0.65 }}>
+                            {priceLabel(livePrice.originalPrice, displayCurrency)}
+                          </s>{' '}
+                        </>
+                      )}
+                      {priceLabel(displayPrice ?? 0, displayCurrency)}
+                    </LocalizedPrice>
                     {livePrice?.discountPercent != null && ` (−${livePrice.discountPercent}%)`}
                   </>
                 ) : (
@@ -224,14 +233,20 @@ export default async function InstrumentPage({
               {comingSoon ? (
                 'Coming soon'
               ) : (
-                <>
+                <LocalizedPrice
+                  priceId={l.paddlePriceId ?? ''}
+                  sandboxPriceId={l.paddleSandboxPriceId}
+                  discountId={livePrice?.discountId}
+                  enabled={Boolean(paddleBuy && store)}
+                  strikeStyle={{ opacity: 0.65, fontSize: '0.9rem' }}
+                >
                   {livePrice?.originalPrice != null && (
                     <>
                       <s style={{ opacity: 0.65, fontSize: '0.9rem' }}>{priceLabel(livePrice.originalPrice, displayCurrency)}</s>{' '}
                     </>
                   )}
                   {priceLabel(displayPrice ?? 0, displayCurrency)}
-                </>
+                </LocalizedPrice>
               )}
             </div>
             <ul>
