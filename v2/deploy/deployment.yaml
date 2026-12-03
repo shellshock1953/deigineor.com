@@ -4,7 +4,8 @@ metadata:
   name: deigineor
 spec:
   # Two replicas + surge-only rollout: one pod always serves during a deploy.
-  # The media PVC is ReadWriteOnce, which is fine while eridanus is a single node (both pods share it).
+  # The media PVC is ReadWriteOnce, so both pods must sit on one node; the pod affinity below
+  # enforces that on multi-node clusters (libra), and is a no-op on single-node eridanus.
   replicas: 2
   strategy:
     type: RollingUpdate
@@ -13,6 +14,13 @@ spec:
       maxUnavailable: 0
   template:
     spec:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: deigineor
+              topologyKey: kubernetes.io/hostname
       securityContext:
         runAsNonRoot: true
         runAsUser: 1001  # nextjs in v2/app/Dockerfile; USER is a name, kubelet needs the uid
