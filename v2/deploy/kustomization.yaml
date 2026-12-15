@@ -15,7 +15,7 @@ resources:
   - ingress.yaml
 images:
   - name: ghcr.io/shellshock1953/deigineor.com/app
-    newTag: sha-f7a60b6
+    newTag: sha-001c2d9
 replacements:
   - source:
       kind: Deployment
